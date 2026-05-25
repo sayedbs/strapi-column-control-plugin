@@ -2,10 +2,16 @@ import type { Core } from '@strapi/strapi';
 
 import { COMPONENTS, PLUGIN_ID } from './constants';
 import { repairStaleContentManagerConfig } from './utils/repair-content-manager-config';
+import { migrateArticleBuToDynamicZone } from './utils/migrate-article-dynamic-zone-field';
+import { migrateConfigurationFields } from './utils/migrate-configuration-fields';
+import { registerDocumentDeepPopulate } from './utils/register-document-deep-populate';
 
 const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
   assertComponentsRegistered(strapi);
+  registerDocumentDeepPopulate(strapi);
 
+  await migrateArticleBuToDynamicZone(strapi);
+  await migrateConfigurationFields(strapi);
   await repairStaleContentManagerConfig(strapi);
 
   strapi.log.info(
@@ -19,9 +25,9 @@ const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
 
 function assertComponentsRegistered(strapi: Core.Strapi) {
   for (const uid of [
+    COMPONENTS.columnControlConfiguration,
     COMPONENTS.columnControl,
     COMPONENTS.column,
-    COMPONENTS.contentBlock,
   ]) {
     if (!strapi.getModel(uid)) {
       throw new Error(
@@ -55,15 +61,23 @@ async function seedDemoPageIfPresent(strapi: Core.Strapi) {
         sections: [
           {
             __component: COMPONENTS.columnControl,
-            container_type: 'container',
+            configuration: {
+              container_width: 'default',
+              container_padding: 'default',
+              gutter: 'default',
+            },
             columns: [
               {
                 col_md: 6,
                 blocks: [
                   {
-                    block_kind: 'text',
-                    title: 'Left column',
-                    body: 'Column Control plugin — left column.',
+                    __component: 'atoms.headline-text',
+                    editor_text: [
+                      {
+                        type: 'paragraph',
+                        children: [{ type: 'text', text: 'Left column' }],
+                      },
+                    ],
                   },
                 ],
               },
@@ -71,9 +85,10 @@ async function seedDemoPageIfPresent(strapi: Core.Strapi) {
                 col_md: 6,
                 blocks: [
                   {
-                    block_kind: 'rich_text',
+                    __component: 'atoms.button',
                     title: 'Right column',
-                    rich_content: '<p>Column Control plugin — right column.</p>',
+                    button_text: 'Learn more',
+                    style: 'primary',
                   },
                 ],
               },

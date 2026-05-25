@@ -1,1 +1,5 @@
-export default {};
+import render from './render';
+
+export default {
+  render,
+};

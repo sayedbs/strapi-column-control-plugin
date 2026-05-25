@@ -13,9 +13,8 @@
       "max": 12
     },
     "blocks": {
-      "type": "component",
-      "repeatable": true,
-      "component": "plugin::strapi-column-control.blocks.content-block"
+      "type": "dynamiczone",
+      "components": ["atoms.button", "atoms.headline-text"]
     }
   },
   "config": {}

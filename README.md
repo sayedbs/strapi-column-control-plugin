@@ -17,6 +17,11 @@ export default {
   'strapi-column-control': {
     enabled: true,
     resolve: './node_modules/strapi-column-control',
+    config: {
+      // Optional: extra UIDs allowed inside each column’s blocks zone.
+      // Host DZ siblings (e.g. atoms.button) are auto-discovered on boot.
+      columnBlocks: ['atoms.button', 'atoms.headline-text'],
+    },
   },
 };
 ```
@@ -33,7 +38,8 @@ cd strapi-column-control && npm install && npm run build
 | --- |
 | `plugin::strapi-column-control.layout.column-control` |
 | `plugin::strapi-column-control.layout.column` |
-| `plugin::strapi-column-control.blocks.content-block` |
+
+Inside each column, **`blocks`** is a dynamic zone. Allowed components match your page/article zone (except column-control), plus any `columnBlocks` in plugin config.
 
 **Example — Page `sections` field:**
 
@@ -49,12 +55,41 @@ cd strapi-column-control && npm install && npm run build
 }
 ```
 
+## Column control fields
+
+| Field | Values |
+| --- | --- |
+| `configuration` | Single **Configuration** group (first in the editor) |
+| `configuration.container_width` | `default` → `container`, `fluid` → `container-fluid` |
+| `configuration.container_padding` | `default` / `no_padding` (`px-0`) |
+| `configuration.gutter` | `default` / `no_gutter` (`g-0`) |
+| `columns` | Repeatable columns (`col_md`, nested `blocks` dynamic zone) |
+
+## REST `populate=*`
+
+The plugin registers document middleware so `?populate=*` (and `populate=deep`) returns **fully nested** dynamic zones, including `column-control` → `columns` → `blocks`. Without this, Strapi 5 only returns shallow component fields.
+
 ## Mapper service
 
 ```ts
 const mapper = strapi.plugin('strapi-column-control').service('mapper');
+
+const config = mapper.resolveConfiguration(section);
+const classes = mapper.mapConfigurationClasses(config);
+// classes.containerModifiers → px-0 | ''
+// classes.rowModifiers → g-0 | ''
+
+const mapped = mapper.mapColumnControl(section);
 const html = mapper.renderColumnControlHtml(section);
 ```
+
+### Content API (public)
+
+`POST /api/strapi-column-control/map` — body `{ "section": { "__component": "plugin::…layout.column-control", … } }`
+
+Returns `{ configuration, mapped, classes, html }`. Used by the demo preview page; no auth required (`auth: false`).
+
+On boot, the plugin migrates legacy `no_padding` / `no_gutter` booleans to `container_padding` / `gutter` enums.
 
 ## Develop
 

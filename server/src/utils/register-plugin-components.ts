@@ -5,7 +5,7 @@ import {
   PLUGIN_COMPONENT_DEFINITIONS,
   type PluginComponentDefinition,
 } from '../components';
-import { PLUGIN_ID } from '../constants';
+import { COMPONENTS, PLUGIN_ID } from '../constants';
 
 const PLUGIN_NAMESPACE = `plugin::${PLUGIN_ID}` as const;
 
@@ -27,9 +27,68 @@ function formatPluginComponent(
   });
 }
 
+function discoverColumnBlocksFromHost(strapi: Core.Strapi): string[] {
+  const found = new Set<string>();
+
+  for (const contentType of Object.values(strapi.contentTypes)) {
+    for (const attribute of Object.values(contentType.attributes ?? {})) {
+      if (attribute.type !== 'dynamiczone' || !attribute.components) {
+        continue;
+      }
+      if (!attribute.components.includes(COMPONENTS.columnControl)) {
+        continue;
+      }
+      for (const uid of attribute.components) {
+        if (uid !== COMPONENTS.columnControl) {
+          found.add(uid);
+        }
+      }
+    }
+  }
+
+  return [...found];
+}
+
+function getColumnBlockUids(strapi: Core.Strapi): string[] {
+  const fromConfig = strapi.config.get(
+    `plugin::${PLUGIN_ID}.columnBlocks`
+  ) as string[] | undefined;
+
+  const discovered = discoverColumnBlocksFromHost(strapi);
+  const merged = [...new Set([...(fromConfig ?? []), ...discovered])];
+
+  return merged.length ? merged : ['atoms.button', 'atoms.headline-text'];
+}
+
+function withColumnDynamicZone(
+  schema: PluginComponentDefinition['schema'],
+  columnBlocks: string[]
+): PluginComponentDefinition['schema'] {
+  const next = cloneDeep(schema);
+  next.attributes.blocks = {
+    type: 'dynamiczone',
+    components: columnBlocks.filter(
+      (uid) => !uid.includes('layout.column-control')
+    ),
+  };
+  return next;
+}
+
 export function registerPluginComponents(strapi: Core.Strapi) {
+  const columnBlocks = getColumnBlockUids(strapi);
+
   for (const { category, modelName, schema } of PLUGIN_COMPONENT_DEFINITIONS) {
     const uid = `${PLUGIN_NAMESPACE}.${category}.${modelName}` as UID.Component;
-    strapi.get('components').set(uid, formatPluginComponent(uid, category, modelName, schema));
+    const resolvedSchema =
+      modelName === 'column'
+        ? withColumnDynamicZone(schema, columnBlocks)
+        : schema;
+
+    strapi
+      .get('components')
+      .set(
+        uid,
+        formatPluginComponent(uid, category, modelName, resolvedSchema) as Struct.ComponentSchema
+      );
   }
 }

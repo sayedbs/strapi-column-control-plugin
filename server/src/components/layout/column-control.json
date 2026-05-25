@@ -6,11 +6,10 @@
   },
   "options": {},
   "attributes": {
-    "container_type": {
-      "type": "enumeration",
-      "enum": ["container"],
-      "default": "container",
-      "required": true
+    "configuration": {
+      "type": "component",
+      "repeatable": false,
+      "component": "plugin::strapi-column-control.layout.column-control-configuration"
     },
     "columns": {
       "type": "component",

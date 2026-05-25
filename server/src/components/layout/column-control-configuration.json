@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_layout_column_control_configurations",
+  "info": {
+    "displayName": "Configuration",
+    "description": "Container width, horizontal padding, and row gutter"
+  },
+  "options": {},
+  "attributes": {
+    "container_width": {
+      "type": "enumeration",
+      "enum": ["default", "fluid"],
+      "default": "default",
+      "required": true
+    },
+    "container_padding": {
+      "type": "enumeration",
+      "enum": ["default", "no_padding"],
+      "default": "default",
+      "required": true
+    },
+    "gutter": {
+      "type": "enumeration",
+      "enum": ["default", "no_gutter"],
+      "default": "default",
+      "required": true
+    }
+  },
+  "config": {}
+}
