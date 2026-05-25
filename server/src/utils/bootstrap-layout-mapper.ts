@@ -49,10 +49,15 @@ export type MappedColumnControl = {
   columns: { className: string; blocks: DynamicZoneBlock[] }[];
 };
 
+/** Legacy enum values from earlier plugin versions (API / DB). */
+function readLegacyEnum(value: string | undefined): string | undefined {
+  return value;
+}
+
 export function normalizeContainerPadding(
   config: ColumnControlConfiguration
 ): ContainerPaddingMode {
-  const value = config.container_padding;
+  const value = readLegacyEnum(config.container_padding);
   if (value === 'no_padding' || value === 'remove') {
     return 'no_padding';
   }
@@ -66,7 +71,7 @@ export function normalizeContainerPadding(
 }
 
 export function normalizeGutter(config: ColumnControlConfiguration): GutterMode {
-  const value = config.gutter;
+  const value = readLegacyEnum(config.gutter);
   if (value === 'no_gutter' || value === 'remove' || value === 'g-0') {
     return 'no_gutter';
   }

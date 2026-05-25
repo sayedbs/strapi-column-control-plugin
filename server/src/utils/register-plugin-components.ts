@@ -9,6 +9,22 @@ import { COMPONENTS, PLUGIN_ID } from '../constants';
 
 const PLUGIN_NAMESPACE = `plugin::${PLUGIN_ID}` as const;
 
+type DynamicZoneAttribute = {
+  type: 'dynamiczone';
+  components: string[];
+};
+
+function isDynamicZoneAttribute(value: unknown): value is DynamicZoneAttribute {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'type' in value &&
+    (value as { type?: string }).type === 'dynamiczone' &&
+    'components' in value &&
+    Array.isArray((value as DynamicZoneAttribute).components)
+  );
+}
+
 function formatPluginComponent(
   uid: UID.Component,
   category: string,
@@ -24,7 +40,7 @@ function formatPluginComponent(
     plugin: PLUGIN_ID,
     globalId:
       schema.globalId ?? upperFirst(camelCase(`component_${uid}`)),
-  });
+  }) as Struct.ComponentSchema;
 }
 
 function discoverColumnBlocksFromHost(strapi: Core.Strapi): string[] {
@@ -32,7 +48,7 @@ function discoverColumnBlocksFromHost(strapi: Core.Strapi): string[] {
 
   for (const contentType of Object.values(strapi.contentTypes)) {
     for (const attribute of Object.values(contentType.attributes ?? {})) {
-      if (attribute.type !== 'dynamiczone' || !attribute.components) {
+      if (!isDynamicZoneAttribute(attribute)) {
         continue;
       }
       if (!attribute.components.includes(COMPONENTS.columnControl)) {
@@ -88,7 +104,7 @@ export function registerPluginComponents(strapi: Core.Strapi) {
       .get('components')
       .set(
         uid,
-        formatPluginComponent(uid, category, modelName, resolvedSchema) as Struct.ComponentSchema
+        formatPluginComponent(uid, category, modelName, resolvedSchema)
       );
   }
 }
