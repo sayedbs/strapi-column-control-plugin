@@ -65,7 +65,7 @@ Inside each column, **`blocks`** is a dynamic zone. Allowed components match you
 | `configuration.gutter` | `default` / `no_gutter` (`g-0`) |
 | `configuration.reverse_on_mobile` | `true` → swap column order on mobile (e.g. image above text) |
 | `columns` | Repeatable columns; row title `admin_label` (e.g. `Column 2 · col-md-6`) |
-| `columns.col_md` | Integer 1–12 — row title auto-synced in admin |
+| `columns.column_class` | Integer 1–12 (Bootstrap `col-md-{n}`) — **row total must be ≤ 12**; only the column you edit is auto-capped; save rejected if over limit |
 | `columns.admin_label` | Private — CM accordion title (auto) |
 
 ## REST `populate=*`
@@ -84,6 +84,8 @@ const classes = mapper.mapConfigurationClasses(config);
 
 const mapped = mapper.mapColumnControl(section);
 const html = mapper.renderColumnControlHtml(section);
+
+const { valid, violations, message } = mapper.validateColumnSpans(page.sections);
 ```
 
 ### Content API (public)

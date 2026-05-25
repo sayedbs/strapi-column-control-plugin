@@ -37,6 +37,8 @@ export type ColumnControlSection = {
 };
 
 export type ColumnEntry = {
+  column_class?: number;
+  /** @deprecated use column_class — read during migration only */
   col_md?: number;
   blocks?: DynamicZoneBlock[];
 };
@@ -153,7 +155,7 @@ export function resolveColumnClassName(
   columnCount: number,
   config: ColumnControlConfiguration
 ): string {
-  const span = col.col_md ?? 6;
+  const span = col.column_class ?? col.col_md ?? 6;
   return ['col-md-' + span, resolveColumnOrderClasses(columnIndex, columnCount, !!config.reverse_on_mobile)]
     .filter(Boolean)
     .join(' ');

@@ -32,10 +32,11 @@ export async function configureColumnComponentCm(strapi: Core.Strapi) {
           },
           list: { label: 'Column title' },
         },
-        col_md: {
+        column_class: {
           edit: {
             label: 'Column width (md)',
-            description: 'Bootstrap class col-md-{1–12}',
+            description:
+              'Bootstrap col-md-{1–12} (stored as column_class). All columns in this row must total 12 or less (e.g. 10+1 OK, 10+3 blocked).',
             visible: true,
             editable: true,
           },
@@ -44,7 +45,7 @@ export async function configureColumnComponentCm(strapi: Core.Strapi) {
       },
       layouts: {
         edit: [
-          [{ name: 'col_md', size: 12 }],
+          [{ name: 'column_class', size: 12 }],
           [{ name: 'blocks', size: 12 }],
         ],
         list: existing.layouts?.list ?? [],

@@ -2,22 +2,26 @@ import type { Core } from '@strapi/strapi';
 
 import { COMPONENTS, PLUGIN_ID } from './constants';
 import { clearStaleColumnComponentSchemaStore } from './utils/clear-stale-component-schema-store';
-import { ensureColumnColMdIsInteger } from './utils/ensure-column-schema';
+import { ensureColumnClassIsInteger } from './utils/ensure-column-schema';
+import { migrateColMdToColumnClass } from './utils/migrate-col-md-to-column-class';
 import { configureColumnComponentCm } from './utils/configure-column-component-cm';
 import { formatColumnAdminLabel } from './utils/column-admin-label';
 import { repairStaleContentManagerConfig } from './utils/repair-content-manager-config';
 import { migrateArticleBuToDynamicZone } from './utils/migrate-article-dynamic-zone-field';
 import { migrateConfigurationFields } from './utils/migrate-configuration-fields';
+import { registerColumnSpanValidation } from './utils/register-column-span-validation';
 import { registerDocumentDeepPopulate } from './utils/register-document-deep-populate';
 
 const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
   await clearStaleColumnComponentSchemaStore(strapi);
-  ensureColumnColMdIsInteger(strapi);
+  ensureColumnClassIsInteger(strapi);
   assertComponentsRegistered(strapi);
   registerDocumentDeepPopulate(strapi);
+  registerColumnSpanValidation(strapi);
 
   await migrateArticleBuToDynamicZone(strapi);
   await migrateConfigurationFields(strapi);
+  await migrateColMdToColumnClass(strapi);
   await repairStaleContentManagerConfig(strapi);
   await configureColumnComponentCm(strapi);
 
@@ -77,7 +81,7 @@ async function seedDemoPageIfPresent(strapi: Core.Strapi) {
             columns: [
               {
                 admin_label: formatColumnAdminLabel(0, 6),
-                col_md: 6,
+                column_class: 6,
                 blocks: [
                   {
                     __component: 'atoms.headline-text',
@@ -92,7 +96,7 @@ async function seedDemoPageIfPresent(strapi: Core.Strapi) {
               },
               {
                 admin_label: formatColumnAdminLabel(1, 6),
-                col_md: 6,
+                column_class: 6,
                 blocks: [
                   {
                     __component: 'atoms.button',

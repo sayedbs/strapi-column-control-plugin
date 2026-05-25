@@ -1,3 +1,4 @@
+import type React from 'react';
 import { Initializer } from './components/Initializer';
 import ColumnLabelSync from './components/ColumnLabelSync';
 import { PluginIcon } from './components/PluginIcon';
@@ -19,7 +20,7 @@ export default {
       injectComponent?: (
         zone: string,
         area: string,
-        config: { name: string; Component: () => null }
+        config: { name: string; Component: React.ComponentType }
       ) => void;
     } | null;
   }) {

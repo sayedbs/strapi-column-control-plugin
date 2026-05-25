@@ -11,7 +11,7 @@
       "default": "Column 1 · col-md-6",
       "private": true
     },
-    "col_md": {
+    "column_class": {
       "type": "integer",
       "default": 6,
       "min": 1,

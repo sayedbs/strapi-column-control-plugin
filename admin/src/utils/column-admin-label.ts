@@ -14,6 +14,6 @@ export function columnIndexFromFieldPath(fieldPath: string): number {
   return Number.isFinite(idx) ? idx : 0;
 }
 
-export function adminLabelFieldPath(colMdFieldPath: string): string {
-  return colMdFieldPath.replace(/\.col_md$/, '.admin_label');
+export function adminLabelFieldPath(columnClassFieldPath: string): string {
+  return columnClassFieldPath.replace(/\.column_class$/, '.admin_label');
 }

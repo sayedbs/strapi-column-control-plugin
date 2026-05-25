@@ -12,6 +12,10 @@ import {
   type ColumnControlSection,
   type MappedColumnControl,
 } from '../utils/bootstrap-layout-mapper';
+import {
+  findColumnSpanViolations,
+  formatColumnSpanViolationMessage,
+} from '../utils/column-span';
 
 export default () => ({
   mapColumnControl,
@@ -31,6 +35,15 @@ export default () => ({
   },
   castSection(section: unknown): ColumnControlSection {
     return section as ColumnControlSection;
+  },
+  validateColumnSpans(data: unknown) {
+    const violations = findColumnSpanViolations(data);
+    return {
+      valid: violations.length === 0,
+      violations,
+      message:
+        violations.length > 0 ? formatColumnSpanViolationMessage(violations) : undefined,
+    };
   },
 });
 

@@ -1,7 +1,18 @@
 import * as React from 'react';
-import { useForm } from '@strapi/strapi/admin';
+import { useForm, useNotification } from '@strapi/strapi/admin';
 
 import { formatColumnAdminLabel } from '../utils/column-admin-label';
+import {
+  COLUMN_SPAN_MAX,
+  columnSpanValue,
+  findChangedColumnClassPath,
+  columnSpanAtPath,
+  getIn,
+  maxAllowedForFieldPath,
+  parseColumnClassFieldPath,
+  sumColumnSpans,
+  type ColumnLike,
+} from '../utils/column-span';
 
 type LabelUpdate = { name: string; value: string };
 
@@ -30,8 +41,8 @@ function collectColumnLabelUpdates(
         return;
       }
       const column = col as Record<string, unknown>;
-      const colMd = typeof column.col_md === 'number' ? column.col_md : 6;
-      const label = formatColumnAdminLabel(index, colMd);
+      const span = columnSpanValue(column as { column_class?: number; col_md?: number });
+      const label = formatColumnAdminLabel(index, span);
       const name = pathPrefix
         ? `${pathPrefix}.columns.${index}.admin_label`
         : `columns.${index}.admin_label`;
@@ -51,31 +62,68 @@ function collectColumnLabelUpdates(
   }
 }
 
+function spanLimitMessage(fieldPath: string, values: unknown, maxAllowed: number): string {
+  const parsed = parseColumnClassFieldPath(fieldPath);
+  if (!parsed) {
+    return `Maximum for this column is ${maxAllowed} (row total cannot exceed ${COLUMN_SPAN_MAX}).`;
+  }
+  const columns = getIn(values, parsed.columnsPath) as ColumnLike[] | undefined;
+  if (!Array.isArray(columns)) {
+    return `Maximum for this column is ${maxAllowed}.`;
+  }
+  const others = sumColumnSpans(columns) - columnSpanAtPath(values, fieldPath);
+  const columnNumber = parsed.index + 1;
+  return (
+    `Column ${columnNumber}: other columns use ${others} of ${COLUMN_SPAN_MAX}. ` +
+    `Maximum here is ${maxAllowed} (12 − ${others} = ${maxAllowed}).`
+  );
+}
+
 /**
- * Keeps repeatable column accordion titles in sync with col_md (no custom field required).
+ * Syncs column accordion titles and column_class limits (toaster only, no sidebar UI).
  */
 const ColumnLabelSync = () => {
   const values = useForm('ColumnLabelSync', (state) => state.values);
   const onChange = useForm('ColumnLabelSync', (state) => state.onChange);
-  const pending = React.useRef('');
+  const { toggleNotification } = useNotification();
+  const prevValues = React.useRef<unknown>(null);
+  const labelPending = React.useRef('');
 
   React.useEffect(() => {
+    const changedPath = findChangedColumnClassPath(prevValues.current, values);
+
+    if (changedPath) {
+      const maxAllowed = maxAllowedForFieldPath(values, changedPath);
+      const current = columnSpanAtPath(values, changedPath);
+
+      if (typeof maxAllowed === 'number' && current > maxAllowed) {
+        onChange({
+          target: { name: changedPath, value: maxAllowed, type: 'integer' },
+        } as unknown as Parameters<typeof onChange>[0]);
+        toggleNotification({
+          type: 'warning',
+          message: spanLimitMessage(changedPath, values, maxAllowed),
+        });
+        prevValues.current = values;
+        return;
+      }
+    }
+
     const updates: LabelUpdate[] = [];
     collectColumnLabelUpdates(values, '', updates);
+    const labelSignature = JSON.stringify(updates);
 
-    const signature = JSON.stringify(updates);
-    if (!updates.length || signature === pending.current) {
-      return;
+    if (updates.length && labelSignature !== labelPending.current) {
+      labelPending.current = labelSignature;
+      for (const { name, value } of updates) {
+        onChange({
+          target: { name, value, type: 'string' },
+        } as unknown as Parameters<typeof onChange>[0]);
+      }
     }
 
-    pending.current = signature;
-
-    for (const { name, value } of updates) {
-      onChange({
-        target: { name, value, type: 'string' },
-      } as React.ChangeEvent<HTMLInputElement>);
-    }
-  }, [values, onChange]);
+    prevValues.current = values;
+  }, [values, onChange, toggleNotification]);
 
   return null;
 };
