@@ -1,18 +1,25 @@
 import type { Core } from '@strapi/strapi';
 
 import { COMPONENTS, PLUGIN_ID } from './constants';
+import { clearStaleColumnComponentSchemaStore } from './utils/clear-stale-component-schema-store';
+import { ensureColumnColMdIsInteger } from './utils/ensure-column-schema';
+import { configureColumnComponentCm } from './utils/configure-column-component-cm';
+import { formatColumnAdminLabel } from './utils/column-admin-label';
 import { repairStaleContentManagerConfig } from './utils/repair-content-manager-config';
 import { migrateArticleBuToDynamicZone } from './utils/migrate-article-dynamic-zone-field';
 import { migrateConfigurationFields } from './utils/migrate-configuration-fields';
 import { registerDocumentDeepPopulate } from './utils/register-document-deep-populate';
 
 const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
+  await clearStaleColumnComponentSchemaStore(strapi);
+  ensureColumnColMdIsInteger(strapi);
   assertComponentsRegistered(strapi);
   registerDocumentDeepPopulate(strapi);
 
   await migrateArticleBuToDynamicZone(strapi);
   await migrateConfigurationFields(strapi);
   await repairStaleContentManagerConfig(strapi);
+  await configureColumnComponentCm(strapi);
 
   strapi.log.info(
     `[${PLUGIN_ID}] Components: ${Object.values(COMPONENTS).join(', ')}`
@@ -65,9 +72,11 @@ async function seedDemoPageIfPresent(strapi: Core.Strapi) {
               container_width: 'default',
               container_padding: 'default',
               gutter: 'default',
+              reverse_on_mobile: false,
             },
             columns: [
               {
+                admin_label: formatColumnAdminLabel(0, 6),
                 col_md: 6,
                 blocks: [
                   {
@@ -82,6 +91,7 @@ async function seedDemoPageIfPresent(strapi: Core.Strapi) {
                 ],
               },
               {
+                admin_label: formatColumnAdminLabel(1, 6),
                 col_md: 6,
                 blocks: [
                   {

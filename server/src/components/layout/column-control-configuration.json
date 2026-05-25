@@ -23,6 +23,10 @@
       "enum": ["default", "no_gutter"],
       "default": "default",
       "required": true
+    },
+    "reverse_on_mobile": {
+      "type": "boolean",
+      "default": false
     }
   },
   "config": {}

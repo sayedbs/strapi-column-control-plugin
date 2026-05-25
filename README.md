@@ -63,7 +63,10 @@ Inside each column, **`blocks`** is a dynamic zone. Allowed components match you
 | `configuration.container_width` | `default` → `container`, `fluid` → `container-fluid` |
 | `configuration.container_padding` | `default` / `no_padding` (`px-0`) |
 | `configuration.gutter` | `default` / `no_gutter` (`g-0`) |
-| `columns` | Repeatable columns (`col_md`, nested `blocks` dynamic zone) |
+| `configuration.reverse_on_mobile` | `true` → swap column order on mobile (e.g. image above text) |
+| `columns` | Repeatable columns; row title `admin_label` (e.g. `Column 2 · col-md-6`) |
+| `columns.col_md` | Integer 1–12 — row title auto-synced in admin |
+| `columns.admin_label` | Private — CM accordion title (auto) |
 
 ## REST `populate=*`
 

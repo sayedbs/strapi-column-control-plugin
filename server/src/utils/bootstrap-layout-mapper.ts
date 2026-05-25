@@ -14,6 +14,8 @@ export type ColumnControlConfiguration = {
   container_width?: 'default' | 'fluid';
   container_padding?: ContainerPaddingMode;
   gutter?: GutterMode;
+  /** When true, column 2 appears above column 1 below md (Bootstrap order utilities). */
+  reverse_on_mobile?: boolean;
   /** @deprecated use container_padding */
   no_padding?: boolean;
   /** @deprecated use gutter */
@@ -114,6 +116,44 @@ export function resolveRowModifierClasses(
   return normalizeGutter(config) === 'no_gutter' ? 'g-0' : '';
 }
 
+/**
+ * Mobile-first reverse: e.g. 2 cols → first gets `order-2 order-md-1`, second `order-1 order-md-2`.
+ * Bootstrap order scale is 1–5; supports up to 5 columns (typical text + image = 2).
+ */
+export function resolveColumnOrderClasses(
+  columnIndex: number,
+  columnCount: number,
+  reverseOnMobile: boolean
+): string {
+  if (!reverseOnMobile || columnCount < 2) {
+    return '';
+  }
+
+  const mobileOrder = columnCount - columnIndex;
+  const desktopOrder = columnIndex + 1;
+
+  if (mobileOrder < 1 || mobileOrder > 5 || desktopOrder < 1 || desktopOrder > 5) {
+    if (columnCount === 2) {
+      return columnIndex === 0 ? 'order-2 order-md-1' : 'order-1 order-md-2';
+    }
+    return '';
+  }
+
+  return `order-${mobileOrder} order-md-${desktopOrder}`;
+}
+
+export function resolveColumnClassName(
+  col: ColumnEntry,
+  columnIndex: number,
+  columnCount: number,
+  config: ColumnControlConfiguration
+): string {
+  const span = col.col_md ?? 6;
+  return ['col-md-' + span, resolveColumnOrderClasses(columnIndex, columnCount, !!config.reverse_on_mobile)]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export type MappedConfigurationClasses = {
   container: string;
   containerModifiers: string;
@@ -141,8 +181,8 @@ export function mapColumnControl(section: ColumnControlSection): MappedColumnCon
     containerModifierClasses: resolveContainerModifierClasses(config),
     rowClass: 'row',
     rowModifierClasses: resolveRowModifierClasses(config),
-    columns: columns.map((col) => ({
-      className: `col-md-${col.col_md ?? 6}`,
+    columns: columns.map((col, index) => ({
+      className: resolveColumnClassName(col, index, columns.length, config),
       blocks: col.blocks ?? [],
     })),
   };

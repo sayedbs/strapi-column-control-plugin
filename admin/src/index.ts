@@ -1,4 +1,5 @@
 import { Initializer } from './components/Initializer';
+import ColumnLabelSync from './components/ColumnLabelSync';
 import { PluginIcon } from './components/PluginIcon';
 import { PLUGIN_ID } from './pluginId';
 import { getTranslation } from './utils/getTranslation';
@@ -10,6 +11,22 @@ export default {
       initializer: Initializer,
       isReady: false,
       name: PLUGIN_ID,
+    });
+  },
+
+  bootstrap(app: {
+    getPlugin: (name: string) => {
+      injectComponent?: (
+        zone: string,
+        area: string,
+        config: { name: string; Component: () => null }
+      ) => void;
+    } | null;
+  }) {
+    const cm = app.getPlugin('content-manager');
+    cm?.injectComponent?.('editView', 'right-links', {
+      name: 'column-label-sync',
+      Component: ColumnLabelSync,
     });
   },
 

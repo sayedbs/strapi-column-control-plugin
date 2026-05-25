@@ -6,6 +6,11 @@
   },
   "options": {},
   "attributes": {
+    "admin_label": {
+      "type": "string",
+      "default": "Column 1 · col-md-6",
+      "private": true
+    },
     "col_md": {
       "type": "integer",
       "default": 6,
