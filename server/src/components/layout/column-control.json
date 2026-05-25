@@ -1,0 +1,22 @@
+{
+  "collectionName": "components_layout_column_controls",
+  "info": {
+    "displayName": "Column control",
+    "description": "Bootstrap container, row, and columns — add from a parent Dynamic Zone"
+  },
+  "options": {},
+  "attributes": {
+    "container_type": {
+      "type": "enumeration",
+      "enum": ["container"],
+      "default": "container",
+      "required": true
+    },
+    "columns": {
+      "type": "component",
+      "repeatable": true,
+      "component": "plugin::strapi-column-control.layout.column"
+    }
+  },
+  "config": {}
+}

@@ -1,0 +1,26 @@
+{
+  "collectionName": "components_blocks_content_blocks",
+  "info": {
+    "displayName": "Content block",
+    "description": "Text or rich text inside a column"
+  },
+  "options": {},
+  "attributes": {
+    "block_kind": {
+      "type": "enumeration",
+      "enum": ["text", "rich_text"],
+      "default": "text",
+      "required": true
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "text"
+    },
+    "rich_content": {
+      "type": "richtext"
+    }
+  },
+  "config": {}
+}

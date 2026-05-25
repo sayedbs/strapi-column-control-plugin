@@ -1,0 +1,17 @@
+{
+  "collectionName": "components_blocks_rich_text_blocks",
+  "info": {
+    "displayName": "Rich text block",
+    "description": "Standalone rich text block (for future nested Dynamic Zone)"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "content": {
+      "type": "richtext"
+    }
+  },
+  "config": {}
+}

@@ -1,0 +1,22 @@
+{
+  "collectionName": "components_layout_columns",
+  "info": {
+    "displayName": "Column",
+    "description": "Bootstrap column with nested content blocks"
+  },
+  "options": {},
+  "attributes": {
+    "col_md": {
+      "type": "integer",
+      "default": 6,
+      "min": 1,
+      "max": 12
+    },
+    "blocks": {
+      "type": "component",
+      "repeatable": true,
+      "component": "plugin::strapi-column-control.blocks.content-block"
+    }
+  },
+  "config": {}
+}
