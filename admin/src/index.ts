@@ -3,6 +3,7 @@ import { Initializer } from './components/Initializer';
 import ColumnLabelSync from './components/ColumnLabelSync';
 import { PluginIcon } from './components/PluginIcon';
 import { PLUGIN_ID } from './pluginId';
+import { registerCtbSafeInputs } from './utils/registerCtbSafeInputs';
 import { getTranslation } from './utils/getTranslation';
 
 export default {
@@ -22,8 +23,16 @@ export default {
         area: string,
         config: { name: string; Component: React.ComponentType }
       ) => void;
+      apis?: {
+        forms?: {
+          components: {
+            add: (config: { id: string; component: React.ComponentType }) => void;
+          };
+        };
+      };
     } | null;
   }) {
+    registerCtbSafeInputs(app);
     const cm = app.getPlugin('content-manager');
     cm?.injectComponent?.('editView', 'right-links', {
       name: 'column-label-sync',

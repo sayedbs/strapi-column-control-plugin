@@ -33,6 +33,7 @@ function formatPluginComponent(
 ): Struct.ComponentSchema {
   return Object.assign(schema, {
     __schema__: cloneDeep(schema),
+    __filename__: `${modelName}.json`,
     uid,
     category,
     modelType: 'component' as const,

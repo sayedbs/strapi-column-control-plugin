@@ -1,8 +1,10 @@
 {
   "extends": "@strapi/typescript-utils/tsconfigs/server",
   "include": ["./src"],
+  "exclude": ["./src/**/__tests__/**"],
   "compilerOptions": {
     "rootDir": "../",
-    "baseUrl": "."
+    "baseUrl": ".",
+    "noEmit": true
   }
 }

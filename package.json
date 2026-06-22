@@ -1,8 +1,22 @@
 {
   "name": "strapi-column-control",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Bootstrap 5 column layout components for Strapi 5 Dynamic Zones",
   "license": "MIT",
+  "author": "strapi-column-control contributors",
+  "keywords": [
+    "strapi",
+    "strapi-plugin",
+    "strapi5",
+    "column",
+    "bootstrap",
+    "dynamic-zone",
+    "layout",
+    "grid"
+  ],
+  "engines": {
+    "node": ">=20.0.0 <=26.x.x"
+  },
   "type": "commonjs",
   "exports": {
     "./package.json": "./package.json",
@@ -21,14 +35,20 @@
       "default": "./dist/server/index.js"
     }
   },
-  "files": ["dist"],
+  "files": ["dist", "scripts/patch-strapi-ctb.mjs"],
   "scripts": {
+    "prepublishOnly": "npm run test:all && npm run build",
+    "prebuild": "node ./scripts/clean-compiled-src.mjs",
     "build": "strapi-plugin build",
     "watch": "strapi-plugin watch",
     "watch:link": "strapi-plugin watch:link",
     "verify": "strapi-plugin verify",
+    "postinstall": "node ./scripts/patch-strapi-ctb.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "test:ts:front": "tsc -p admin/tsconfig.json",
-    "test:ts:back": "tsc -p server/tsconfig.json"
+    "test:ts:back": "tsc -p server/tsconfig.json",
+    "test:all": "npm run test:ts:back && npm run test:ts:front && npm run test"
   },
   "dependencies": {},
   "devDependencies": {
@@ -45,7 +65,8 @@
     "styled-components": "^6.4.1",
     "@types/react": "^18.3.28",
     "@types/react-dom": "^18.3.7",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
   },
   "peerDependencies": {
     "@strapi/strapi": "^5.43.0",

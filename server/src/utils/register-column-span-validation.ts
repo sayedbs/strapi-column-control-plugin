@@ -1,11 +1,12 @@
 import type { Core } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
 
-import { COMPONENTS, COLUMN_SPAN_MAX, PLUGIN_ID } from '../constants';
+import { COMPONENTS, PLUGIN_ID } from '../constants';
 import {
   findColumnSpanViolations,
   formatColumnSpanViolationMessage,
 } from './column-span';
+import { getPluginGridConfig } from './plugin-grid-config';
 
 type DocumentMiddlewareCtx = {
   action: string;
@@ -26,9 +27,11 @@ function extractWritePayload(params: Record<string, unknown> | undefined): unkno
 }
 
 /**
- * Rejects document writes when any column-control row has column_class sum > 12.
+ * Rejects document writes when any column-control row exceeds plugin gridColumns.
  */
 export function registerColumnSpanValidation(strapi: Core.Strapi) {
+  const limits = getPluginGridConfig(strapi);
+
   strapi.documents.use(async (ctx, next) => {
     const { action, params } = ctx as DocumentMiddlewareCtx;
 
@@ -41,12 +44,12 @@ export function registerColumnSpanValidation(strapi: Core.Strapi) {
       return next();
     }
 
-    const violations = findColumnSpanViolations(payload);
+    const violations = findColumnSpanViolations(payload, limits);
 
     if (violations.length > 0) {
       const uid = ctx.uid ? ` (${ctx.uid})` : '';
       throw new errors.ApplicationError(
-        `${formatColumnSpanViolationMessage(violations)}${uid}`,
+        `${formatColumnSpanViolationMessage(violations, limits)}${uid}`,
         { status: 400 }
       );
     }
@@ -55,6 +58,6 @@ export function registerColumnSpanValidation(strapi: Core.Strapi) {
   });
 
   strapi.log.info(
-    `[${PLUGIN_ID}] Column span validation active (max ${COLUMN_SPAN_MAX} per row, components: ${COMPONENTS.columnControl})`
+    `[${PLUGIN_ID}] Column span validation active (max ${limits.gridColumns} per row, components: ${COMPONENTS.columnControl})`
   );
 }

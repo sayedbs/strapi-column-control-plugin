@@ -36,7 +36,7 @@ export async function configureColumnComponentCm(strapi: Core.Strapi) {
           edit: {
             label: 'Column width (md)',
             description:
-              'Bootstrap col-md-{1–12} (stored as column_class). All columns in this row must total 12 or less (e.g. 10+1 OK, 10+3 blocked).',
+              'Column span units (stored as column_class). Row total must not exceed gridColumns from config/plugins.ts (default 12).',
             visible: true,
             editable: true,
           },

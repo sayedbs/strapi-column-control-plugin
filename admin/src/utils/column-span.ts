@@ -1,30 +1,44 @@
-export const COLUMN_SPAN_MAX = 12;
+import type { GridSpanLimits } from './grid-config';
+import { DEFAULT_GRID_LIMITS } from './grid-config';
 
 export const COLUMN_CLASS_FIELD = 'column_class';
 
+/** @deprecated use limits.gridColumns from plugin config */
+export const COLUMN_SPAN_MAX = DEFAULT_GRID_LIMITS.gridColumns;
+
 export type ColumnLike = { column_class?: number | null; col_md?: number | null } | null;
 
-export function columnSpanValue(col: ColumnLike | undefined): number {
+export function columnSpanValue(
+  col: ColumnLike | undefined,
+  limits: GridSpanLimits = DEFAULT_GRID_LIMITS
+): number {
   const raw = col?.column_class ?? col?.col_md;
   if (typeof raw !== 'number' || Number.isNaN(raw)) {
-    return 6;
+    return Math.min(6, limits.gridColumns);
   }
-  return Math.min(COLUMN_SPAN_MAX, Math.max(1, Math.round(raw)));
+  return Math.min(limits.maxGridColumns, Math.max(1, Math.round(raw)));
 }
 
-export function sumColumnSpans(columns: Array<ColumnLike> | null | undefined): number {
+export function sumColumnSpans(
+  columns: Array<ColumnLike> | null | undefined,
+  limits: GridSpanLimits = DEFAULT_GRID_LIMITS
+): number {
   if (!Array.isArray(columns)) {
     return 0;
   }
-  return columns.reduce((sum, col) => sum + columnSpanValue(col), 0);
+  return columns.reduce((sum, col) => sum + columnSpanValue(col, limits), 0);
 }
 
-export function maxAllowedSpanForIndex(columns: Array<ColumnLike>, index: number): number {
+export function maxAllowedSpanForIndex(
+  columns: Array<ColumnLike>,
+  index: number,
+  limits: GridSpanLimits = DEFAULT_GRID_LIMITS
+): number {
   const others = columns.reduce(
-    (sum, col, i) => (i === index ? sum : sum + columnSpanValue(col)),
+    (sum, col, i) => (i === index ? sum : sum + columnSpanValue(col, limits)),
     0
   );
-  return Math.max(1, COLUMN_SPAN_MAX - others);
+  return Math.max(1, limits.gridColumns - others);
 }
 
 function isColumnControl(value: unknown): boolean {
@@ -37,7 +51,6 @@ function isColumnControl(value: unknown): boolean {
   );
 }
 
-/** Parse form path like sections.0.columns.1.column_class */
 export function parseColumnClassFieldPath(fieldPath: string): {
   columnsPath: string;
   index: number;
@@ -49,16 +62,22 @@ export function parseColumnClassFieldPath(fieldPath: string): {
   return { columnsPath: match[1], index: parseInt(match[2], 10) };
 }
 
-/** Span from a column object or a raw integer field value. */
-export function columnSpanFromFieldValue(value: unknown): number {
+export function columnSpanFromFieldValue(
+  value: unknown,
+  limits: GridSpanLimits = DEFAULT_GRID_LIMITS
+): number {
   if (typeof value === 'number') {
-    return columnSpanValue({ column_class: value });
+    return columnSpanValue({ column_class: value }, limits);
   }
-  return columnSpanValue(value as ColumnLike | undefined);
+  return columnSpanValue(value as ColumnLike | undefined, limits);
 }
 
-export function columnSpanAtPath(values: unknown, fieldPath: string): number {
-  return columnSpanFromFieldValue(getIn(values, fieldPath));
+export function columnSpanAtPath(
+  values: unknown,
+  fieldPath: string,
+  limits: GridSpanLimits = DEFAULT_GRID_LIMITS
+): number {
+  return columnSpanFromFieldValue(getIn(values, fieldPath), limits);
 }
 
 export function getIn(obj: unknown, path: string): unknown {
@@ -74,15 +93,14 @@ export function getIn(obj: unknown, path: string): unknown {
   return cur;
 }
 
-/** First column_class field path that changed between two form snapshots. */
 export function findChangedColumnClassPath(
   prev: unknown,
   next: unknown,
   pathPrefix = ''
 ): string | null {
   if (pathPrefix.endsWith('.column_class') || pathPrefix === 'column_class') {
-    const p = columnSpanValue({ column_class: prev as number, col_md: prev as number });
-    const n = columnSpanValue({ column_class: next as number, col_md: next as number });
+    const p = columnSpanFromFieldValue(prev);
+    const n = columnSpanFromFieldValue(next);
     return p !== n ? pathPrefix : null;
   }
 
@@ -129,8 +147,11 @@ export function findChangedColumnClassPath(
   return null;
 }
 
-/** Max column_class allowed for the column being edited without exceeding 12 total. */
-export function maxAllowedForFieldPath(values: unknown, fieldPath: string): number | null {
+export function maxAllowedForFieldPath(
+  values: unknown,
+  fieldPath: string,
+  limits: GridSpanLimits = DEFAULT_GRID_LIMITS
+): number | null {
   const parsed = parseColumnClassFieldPath(fieldPath);
   if (!parsed) {
     return null;
@@ -139,11 +160,12 @@ export function maxAllowedForFieldPath(values: unknown, fieldPath: string): numb
   if (!Array.isArray(columns)) {
     return null;
   }
-  return maxAllowedSpanForIndex(columns, parsed.index);
+  return maxAllowedSpanForIndex(columns, parsed.index, limits);
 }
 
 export function findColumnSpanTotals(
   node: unknown,
+  limits: GridSpanLimits = DEFAULT_GRID_LIMITS,
   pathPrefix = ''
 ): Array<{ path: string; total: number; spans: number[] }> {
   const rows: Array<{ path: string; total: number; spans: number[] }> = [];
@@ -155,7 +177,7 @@ export function findColumnSpanTotals(
   if (Array.isArray(node)) {
     node.forEach((item, index) => {
       const segment = pathPrefix ? `${pathPrefix}.${index}` : String(index);
-      rows.push(...findColumnSpanTotals(item, segment));
+      rows.push(...findColumnSpanTotals(item, limits, segment));
     });
     return rows;
   }
@@ -166,8 +188,8 @@ export function findColumnSpanTotals(
     const columns = record.columns as Array<ColumnLike>;
     rows.push({
       path: pathPrefix || 'column-control',
-      total: sumColumnSpans(columns),
-      spans: columns.map((c) => columnSpanValue(c)),
+      total: sumColumnSpans(columns, limits),
+      spans: columns.map((c) => columnSpanValue(c, limits)),
     });
   }
 
@@ -176,7 +198,7 @@ export function findColumnSpanTotals(
       continue;
     }
     const childPath = pathPrefix ? `${pathPrefix}.${key}` : key;
-    rows.push(...findColumnSpanTotals(child, childPath));
+    rows.push(...findColumnSpanTotals(child, limits, childPath));
   }
 
   return rows;
