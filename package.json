@@ -4,6 +4,14 @@
   "description": "Bootstrap 5 column layout components for Strapi 5 Dynamic Zones",
   "license": "MIT",
   "author": "strapi-column-control contributors",
+  "homepage": "https://github.com/sayedbs/strapi-column-control-plugin#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sayedbs/strapi-column-control-plugin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sayedbs/strapi-column-control-plugin/issues"
+  },
   "keywords": [
     "strapi",
     "strapi-plugin",

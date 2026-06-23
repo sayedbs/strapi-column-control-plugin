@@ -2,6 +2,8 @@
 
 Strapi 5 plugin for **Bootstrap grid layouts** in Dynamic Zones.
 
+Source: [github.com/sayedbs/strapi-column-control-plugin](https://github.com/sayedbs/strapi-column-control-plugin)
+
 Use it to split a section into a **container → row → columns** layout. Each column gets a `column_class` span (default grid: 12 units, e.g. two `6` columns = half width each). **Inside each column**, editors add your **existing Strapi components** — atoms, blocks, or other plugins — via a nested `blocks` dynamic zone. Column Control only handles layout; your components stay unchanged.
 
 ```text
