@@ -1,6 +1,6 @@
 {
   "name": "strapi-column-control",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Bootstrap 5 column layout components for Strapi 5 Dynamic Zones",
   "license": "MIT",
   "author": "strapi-column-control contributors",
