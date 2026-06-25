@@ -1,18 +1,35 @@
 #!/usr/bin/env node
 /**
- * Patches Strapi Content-Type Builder (source + Vite pre-bundle cache) so CTB
- * modals do not crash with: Cannot use 'in' operator to search for 'category' in undefined
+ * Patches Strapi admin packages (Content-Type Builder + Content Manager Dynamic Zone)
+ * for Column control plugin compatibility.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const COLUMN_CONTROL_UID = 'plugin::strapi-column-control.layout.column-control';
 
 function findCtbPackageRoot(startDir) {
   let dir = startDir;
   for (let i = 0; i < 10; i += 1) {
     const candidate = path.join(dir, 'node_modules', '@strapi', 'content-type-builder');
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      break;
+    }
+    dir = parent;
+  }
+  return null;
+}
+
+function findCmPackageRoot(startDir) {
+  let dir = startDir;
+  for (let i = 0; i < 10; i += 1) {
+    const candidate = path.join(dir, 'node_modules', '@strapi', 'content-manager');
     if (fs.existsSync(candidate)) {
       return candidate;
     }
@@ -79,6 +96,196 @@ function collectCtbRoots() {
     }
   }
   return roots;
+}
+
+function collectCmRoots() {
+  const seen = new Set();
+  const roots = [];
+  for (const appRoot of findStrapiAppRoots()) {
+    const root = findCmPackageRoot(appRoot);
+    if (root && !seen.has(root)) {
+      seen.add(root);
+      roots.push(root);
+    }
+  }
+  return roots;
+}
+
+const CM_DZ_MAIN_FIELD_FROM =
+  "const { mainField = 'id' } = components[componentUid]?.settings ?? {};";
+const CM_DZ_MAIN_FIELD_TO =
+  "const { mainField = 'id', displayName: settingsDisplayName, icon: settingsIcon } = components[componentUid]?.settings ?? {};";
+
+const CM_DZ_MEMO_FROM_MJS = `    const { icon, displayName } = React.useMemo(()=>{
+        const [category] = componentUid.split('.');
+        const { icon, displayName } = (dynamicComponentsByCategory[category] ?? []).find((component)=>component.uid === componentUid) ?? {
+            icon: null,
+            displayName: null
+        };
+        return {
+            icon,
+            displayName: formatMessage({
+                id: componentUid,
+                defaultMessage: displayName || componentUid
+            })
+        };
+    }, [
+        componentUid,
+        dynamicComponentsByCategory,
+        formatMessage
+    ]);`;
+
+const CM_DZ_MEMO_TO_MJS = `    const { icon, displayName } = React.useMemo(()=>{
+        const [category] = componentUid.split('.');
+        const fromCategory = (dynamicComponentsByCategory[category] ?? []).find((component)=>component.uid === componentUid);
+        const fromAnyCategory = fromCategory ?? Object.values(dynamicComponentsByCategory).flat().find((component)=>component.uid === componentUid);
+        return {
+            icon: fromAnyCategory?.icon ?? settingsIcon ?? null,
+            displayName: formatMessage({
+                id: componentUid,
+                defaultMessage: fromAnyCategory?.displayName ?? settingsDisplayName ?? componentUid
+            })
+        };
+    }, [
+        componentUid,
+        dynamicComponentsByCategory,
+        formatMessage,
+        settingsDisplayName,
+        settingsIcon
+    ]);`;
+
+const CM_DZ_MEMO_FROM_JS = `    const { icon, displayName } = React__namespace.useMemo(()=>{
+        const [category] = componentUid.split('.');
+        const { icon, displayName } = (dynamicComponentsByCategory[category] ?? []).find((component)=>component.uid === componentUid) ?? {
+            icon: null,
+            displayName: null
+        };
+        return {
+            icon,
+            displayName: formatMessage({
+                id: componentUid,
+                defaultMessage: displayName || componentUid
+            })
+        };
+    }, [
+        componentUid,
+        dynamicComponentsByCategory,
+        formatMessage
+    ]);`;
+
+const CM_DZ_MEMO_TO_JS = `    const { icon, displayName } = React__namespace.useMemo(()=>{
+        const [category] = componentUid.split('.');
+        const fromCategory = (dynamicComponentsByCategory[category] ?? []).find((component)=>component.uid === componentUid);
+        const fromAnyCategory = fromCategory ?? Object.values(dynamicComponentsByCategory).flat().find((component)=>component.uid === componentUid);
+        return {
+            icon: fromAnyCategory?.icon ?? settingsIcon ?? null,
+            displayName: formatMessage({
+                id: componentUid,
+                defaultMessage: fromAnyCategory?.displayName ?? settingsDisplayName ?? componentUid
+            })
+        };
+    }, [
+        componentUid,
+        dynamicComponentsByCategory,
+        formatMessage,
+        settingsDisplayName,
+        settingsIcon
+    ]);`;
+
+const CM_DZ_TITLE_FROM =
+  'const accordionTitle = displayTitle ? `${displayName} ${displayTitle}` : displayName;';
+const CM_DZ_TITLE_TO = `const accordionTitle = componentUid === '${COLUMN_CONTROL_UID}' && displayedValue ? displayedValue : displayTitle ? \`\${displayName} \${displayTitle}\` : displayName;`;
+
+const CM_DZ_DRAG_FROM = 'displayedValue: `${displayName} ${displayTitle}`,';
+const CM_DZ_DRAG_TO = `displayedValue: componentUid === '${COLUMN_CONTROL_UID}' && displayedValue ? displayedValue : \`\${displayName} \${displayTitle}\`,`;
+
+const CM_DZ_MAIN_FIELD_VITE_FROM =
+  'const { mainField = "id" } = ((_a2 = components[componentUid]) == null ? void 0 : _a2.settings) ?? {};';
+const CM_DZ_MAIN_FIELD_VITE_TO =
+  'const { mainField = "id", displayName: settingsDisplayName, icon: settingsIcon } = ((_a2 = components[componentUid]) == null ? void 0 : _a2.settings) ?? {};';
+
+const CM_DZ_MEMO_FROM_VITE = `    const { icon: icon2, displayName: displayName2 } = (dynamicComponentsByCategory[category] ?? []).find((component) => component.uid === componentUid) ?? {
+      icon: null,
+      displayName: null
+    };
+    return {
+      icon: icon2,
+      displayName: formatMessage({
+        id: componentUid,
+        defaultMessage: displayName2 || componentUid
+      })
+    };`;
+
+const CM_DZ_MEMO_TO_VITE = `    const fromCategory = (dynamicComponentsByCategory[category] ?? []).find((component) => component.uid === componentUid);
+    const fromAnyCategory = fromCategory ?? Object.values(dynamicComponentsByCategory).flat().find((component) => component.uid === componentUid);
+    return {
+      icon: (fromAnyCategory == null ? void 0 : fromAnyCategory.icon) ?? settingsIcon ?? null,
+      displayName: formatMessage({
+        id: componentUid,
+        defaultMessage: (fromAnyCategory == null ? void 0 : fromAnyCategory.displayName) ?? settingsDisplayName ?? componentUid
+      })
+    };`;
+
+const CM_DYNAMIC_REPLACEMENTS = [
+  [CM_DZ_MAIN_FIELD_FROM, CM_DZ_MAIN_FIELD_TO],
+  [CM_DZ_MEMO_FROM_MJS, CM_DZ_MEMO_TO_MJS],
+  [CM_DZ_TITLE_FROM, CM_DZ_TITLE_TO],
+  [CM_DZ_DRAG_FROM, CM_DZ_DRAG_TO],
+];
+
+const CM_DYNAMIC_REPLACEMENTS_JS = [
+  [CM_DZ_MAIN_FIELD_FROM, CM_DZ_MAIN_FIELD_TO],
+  [CM_DZ_MEMO_FROM_JS, CM_DZ_MEMO_TO_JS],
+  [CM_DZ_TITLE_FROM, CM_DZ_TITLE_TO],
+  [CM_DZ_DRAG_FROM, CM_DZ_DRAG_TO],
+];
+
+const CM_DYNAMIC_REPLACEMENTS_VITE = [
+  [CM_DZ_MAIN_FIELD_VITE_FROM, CM_DZ_MAIN_FIELD_VITE_TO],
+  [CM_DZ_MEMO_FROM_VITE, CM_DZ_MEMO_TO_VITE],
+  [CM_DZ_TITLE_FROM, CM_DZ_TITLE_TO],
+  [CM_DZ_DRAG_FROM, CM_DZ_DRAG_TO],
+];
+
+function patchCmDynamicComponent(cmRoot) {
+  const dzDir = path.join(
+    cmRoot,
+    'dist',
+    'admin',
+    'pages',
+    'EditView',
+    'components',
+    'FormInputs',
+    'DynamicZone'
+  );
+  return [
+    patchFile(path.join(dzDir, 'DynamicComponent.mjs'), CM_DYNAMIC_REPLACEMENTS),
+    patchFile(path.join(dzDir, 'DynamicComponent.js'), CM_DYNAMIC_REPLACEMENTS_JS),
+  ].some(Boolean);
+}
+
+function patchViteDynamicComponent(appRoot) {
+  const depsDir = path.join(appRoot, 'node_modules', '.strapi', 'vite', 'deps');
+  if (!fs.existsSync(depsDir)) {
+    return false;
+  }
+
+  let patched = false;
+  for (const name of fs.readdirSync(depsDir)) {
+    if (!name.endsWith('.js') || !name.includes('chunk-')) {
+      continue;
+    }
+    const filePath = path.join(depsDir, name);
+    const source = fs.readFileSync(filePath, 'utf8');
+    if (!source.includes('DynamicZone/DynamicComponent.mjs')) {
+      continue;
+    }
+    if (patchFile(filePath, CM_DYNAMIC_REPLACEMENTS_VITE)) {
+      patched = true;
+      console.info(`[strapi-column-control] Patched CM DynamicComponent in Vite bundle ${name}`);
+    }
+  }
+  return patched;
 }
 
 const selectComponentsFrom =
@@ -302,6 +509,7 @@ function clearViteCache(appRoot) {
 }
 
 const ctbRoots = collectCtbRoots();
+const cmRoots = collectCmRoots();
 const appRoots = findStrapiAppRoots();
 
 let anyPatched = false;
@@ -313,10 +521,18 @@ for (const ctbRoot of ctbRoots) {
   }
 }
 
+for (const cmRoot of cmRoots) {
+  if (patchCmDynamicComponent(cmRoot)) {
+    anyPatched = true;
+    console.info(`[strapi-column-control] Patched CM DynamicComponent at ${cmRoot}`);
+  }
+}
+
 let clearedCache = false;
 for (const appRoot of appRoots) {
   const vitePatched = patchViteDeps(appRoot);
-  if (vitePatched) {
+  const cmVitePatched = patchViteDynamicComponent(appRoot);
+  if (vitePatched || cmVitePatched) {
     anyPatched = true;
   }
   if (viteBundleStillVulnerable(appRoot)) {
@@ -324,8 +540,14 @@ for (const appRoot of appRoots) {
   }
 }
 
-if (!anyPatched && !clearedCache && ctbRoots.length === 0) {
-  console.warn('[strapi-column-control] @strapi/content-type-builder not found; skip CTB patch');
+if (anyPatched && !clearedCache) {
+  for (const appRoot of appRoots) {
+    clearedCache = clearViteCache(appRoot) || clearedCache;
+  }
+}
+
+if (!anyPatched && !clearedCache && ctbRoots.length === 0 && cmRoots.length === 0) {
+  console.warn('[strapi-column-control] Strapi admin packages not found; skip patches');
 } else if (!anyPatched && !clearedCache) {
-  console.info('[strapi-column-control] CTB already patched; no changes');
+  console.info('[strapi-column-control] Strapi admin already patched; no changes');
 }

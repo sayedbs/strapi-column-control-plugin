@@ -2,7 +2,11 @@ import * as React from 'react';
 import { useForm, useNotification } from '@strapi/strapi/admin';
 
 import { usePluginGridConfig } from '../hooks/usePluginGridConfig';
-import { formatColumnAdminLabel } from '../utils/column-admin-label';
+import {
+  formatColumnAdminLabel,
+  formatColumnControlAdminLabel,
+  isColumnControlComponent,
+} from '../utils/column-admin-label';
 import {
   columnSpanValue,
   findChangedColumnClassPath,
@@ -36,6 +40,16 @@ function collectColumnLabelUpdates(
   }
 
   const record = node as Record<string, unknown>;
+
+  if (pathPrefix && isColumnControlComponent(record)) {
+    const columnCount = Array.isArray(record.columns) ? record.columns.length : 0;
+    const label = formatColumnControlAdminLabel(columnCount);
+    const name = `${pathPrefix}.admin_label`;
+
+    if (record.admin_label !== label) {
+      out.push({ name, value: label });
+    }
+  }
 
   if (Array.isArray(record.columns)) {
     record.columns.forEach((col, index) => {
@@ -97,7 +111,7 @@ const ColumnLabelSync = () => {
   const prevValues = React.useRef<unknown>(null);
   const labelPending = React.useRef('');
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const changedPath = findChangedColumnClassPath(prevValues.current, values);
 
     if (changedPath) {

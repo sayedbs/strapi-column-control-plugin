@@ -2,10 +2,16 @@
   "collectionName": "components_layout_column_controls",
   "info": {
     "displayName": "Column control",
+    "icon": "layout",
     "description": "Bootstrap container, row, and columns — add from a parent Dynamic Zone"
   },
   "options": {},
   "attributes": {
+    "admin_label": {
+      "type": "string",
+      "default": "Column control",
+      "private": true
+    },
     "configuration": {
       "type": "component",
       "repeatable": false,

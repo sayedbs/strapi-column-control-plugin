@@ -7,6 +7,48 @@ export function formatColumnAdminLabel(columnIndex: number, colMd?: number | nul
   return `Column ${n} · col-md-${span}`;
 }
 
+/** Parent Dynamic Zone block title for layout.column-control (mainField: admin_label). */
+export function formatColumnControlAdminLabel(columnCount?: number | null): string {
+  const n = columnCount ?? 0;
+  if (n <= 0) {
+    return 'Column control';
+  }
+  if (n === 1) {
+    return 'Column control · 1 column';
+  }
+  return `Column control · ${n} columns`;
+}
+
+const COLUMN_CONTROL_UID_PREFIX = /^plugin::[\w-]+\.layout\.column-control\s*-\s*(.+)$/;
+
+/** Strip Strapi DZ `{uid} - {label}` down to admin_label only. */
+export function normalizeColumnControlDzAccordionTitle(text: string): string | null {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const uidMatch = trimmed.match(COLUMN_CONTROL_UID_PREFIX);
+  if (uidMatch) {
+    return uidMatch[1].trim();
+  }
+
+  const duplicateMatch = trimmed.match(/^Column control\s*-\s*(Column control\s*·\s*.+)$/i);
+  if (duplicateMatch) {
+    return duplicateMatch[1].trim();
+  }
+
+  return null;
+}
+
+export function isColumnControlComponent(value: unknown): boolean {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  const comp = (value as { __component?: unknown }).__component;
+  return typeof comp === 'string' && comp.includes('layout.column-control');
+}
+
 export function columnIndexFromFieldPath(fieldPath: string): number {
   const parts = fieldPath.split('.');
   const i = parts.indexOf('columns');

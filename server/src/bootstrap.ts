@@ -5,6 +5,7 @@ import { clearStaleColumnComponentSchemaStore } from './utils/clear-stale-compon
 import { ensureColumnClassIsInteger } from './utils/ensure-column-schema';
 import { migrateColMdToColumnClass } from './utils/migrate-col-md-to-column-class';
 import { configureColumnComponentCm } from './utils/configure-column-component-cm';
+import { configureColumnControlComponentCm } from './utils/configure-column-control-component-cm';
 import { formatColumnAdminLabel } from './utils/column-admin-label';
 import { repairStaleContentManagerConfig } from './utils/repair-content-manager-config';
 import { migrateArticleBuToDynamicZone } from './utils/migrate-article-dynamic-zone-field';
@@ -24,6 +25,7 @@ const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
   await migrateColMdToColumnClass(strapi);
   await repairStaleContentManagerConfig(strapi);
   await configureColumnComponentCm(strapi);
+  await configureColumnControlComponentCm(strapi);
 
   strapi.log.info(
     `[${PLUGIN_ID}] Components: ${Object.values(COMPONENTS).join(', ')}`

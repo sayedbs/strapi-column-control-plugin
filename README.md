@@ -1,10 +1,10 @@
-# strapi-column-control
+# Strapi Column Control
 
-Strapi 5 plugin for **Bootstrap grid layouts** in Dynamic Zones.
+**npm package:** [`strapi-column-control`](https://www.npmjs.com/package/strapi-column-control) · **Install:** `npm install strapi-column-control`
 
-Source: [github.com/sayedbs/strapi-column-control-plugin](https://github.com/sayedbs/strapi-column-control-plugin)
+Also known as: package name `strapi-column-control`, GitHub repo [strapi-column-control-plugin](https://github.com/sayedbs/strapi-column-control-plugin).
 
-Use it to split a section into a **container → row → columns** layout. Each column gets a `column_class` span (default grid: 12 units, e.g. two `6` columns = half width each). **Inside each column**, editors add your **existing Strapi components** — atoms, blocks, or other plugins — via a nested `blocks` dynamic zone. Column Control only handles layout; your components stay unchanged.
+Strapi 5 plugin for **Bootstrap grid layouts** in Dynamic Zones. Use **Strapi Column Control** to split a section into a **container → row → columns** layout without changing your existing components.
 
 ```text
 Article dynamic_zone
@@ -162,3 +162,11 @@ const mapped = mapper.mapColumnControl(section); // host applies CSS from column
 | --- | --- | --- |
 | `POST /api/strapi-column-control/map` | public | `{ configuration, mapped, classes, html }` (demo preview) |
 | `GET /admin/strapi-column-control/grid-config` | admin | `{ gridColumns, maxGridColumns }` |
+
+## Changelog
+
+See [CHANGELOG.md](./CHANGELOG.md) for release notes. **Upgrading?** Bump `strapi-column-control` in `package.json` and restart Strapi — no migration or project code changes required.
+
+## For AI agents
+
+Machine-readable summary: [llms.txt](./llms.txt)

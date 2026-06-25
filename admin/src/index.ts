@@ -1,6 +1,7 @@
 import type React from 'react';
 import { Initializer } from './components/Initializer';
 import ColumnLabelSync from './components/ColumnLabelSync';
+import ColumnControlDzTitleFix from './components/ColumnControlDzTitleFix';
 import { PluginIcon } from './components/PluginIcon';
 import { PLUGIN_ID } from './pluginId';
 import { registerCtbSafeInputs } from './utils/registerCtbSafeInputs';
@@ -37,6 +38,10 @@ export default {
     cm?.injectComponent?.('editView', 'right-links', {
       name: 'column-label-sync',
       Component: ColumnLabelSync,
+    });
+    cm?.injectComponent?.('editView', 'right-links', {
+      name: 'column-control-dz-title-fix',
+      Component: ColumnControlDzTitleFix,
     });
   },
 
