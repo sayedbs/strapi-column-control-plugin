@@ -2,7 +2,7 @@
 
 All notable changes to **Strapi Column Control** (`strapi-column-control`) are documented here.
 
-## [1.0.2] — 2026-06-23
+## [1.0.2] — 2026-06-25
 
 ### Upgrade
 
@@ -24,7 +24,9 @@ Or set the version in `package.json`:
 
 ### Fixed
 
-- **Column control title in Dynamic Zones** — When you add a Column control block to a dynamic zone (for example, on Article or Page), the block now shows a clear title in Content Manager, such as `Column control` or `Column control · 2 columns`. This is an admin-only improvement; API JSON is unchanged.
+- **Column control title in Dynamic Zones** — Accordion shows `Column control · N columns` (no component UID prefix). Layout icon and typography match other dynamic zone blocks. Admin-only; API JSON unchanged.
+
+- **Content Manager patch** — `postinstall` patches Strapi’s Dynamic Zone component so plugin UIDs resolve display names and icons correctly.
 
 ### Improved
 
