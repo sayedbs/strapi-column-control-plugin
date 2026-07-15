@@ -31,7 +31,8 @@ function formatPluginComponent(
   modelName: string,
   schema: PluginComponentDefinition['schema']
 ): Struct.ComponentSchema {
-  return Object.assign(schema, {
+  const next = cloneDeep(schema);
+  return Object.assign(next, {
     __schema__: cloneDeep(schema),
     __filename__: `${modelName}.json`,
     uid,
@@ -42,6 +43,28 @@ function formatPluginComponent(
     globalId:
       schema.globalId ?? upperFirst(camelCase(`component_${uid}`)),
   }) as Struct.ComponentSchema;
+}
+
+type ComponentsRegistry = {
+  get: (uid: UID.Component) => Struct.ComponentSchema | undefined;
+  set: (uid: UID.Component, schema: Struct.ComponentSchema) => unknown;
+};
+
+/**
+ * Register on first boot; on later sync (e.g. CTB Save) refresh the existing
+ * schema in place — Strapi's components.set() rejects duplicate UIDs.
+ */
+function registerOrUpdateComponent(
+  components: ComponentsRegistry,
+  uid: UID.Component,
+  schema: Struct.ComponentSchema
+) {
+  const existing = components.get(uid);
+  if (existing) {
+    Object.assign(existing, schema);
+    return;
+  }
+  components.set(uid, schema);
 }
 
 function discoverColumnBlocksFromHost(strapi: Core.Strapi): string[] {
@@ -93,6 +116,7 @@ function withColumnDynamicZone(
 
 export function registerPluginComponents(strapi: Core.Strapi) {
   const columnBlocks = getColumnBlockUids(strapi);
+  const components = strapi.get('components') as ComponentsRegistry;
 
   for (const { category, modelName, schema } of PLUGIN_COMPONENT_DEFINITIONS) {
     const uid = `${PLUGIN_NAMESPACE}.${category}.${modelName}` as UID.Component;
@@ -101,11 +125,10 @@ export function registerPluginComponents(strapi: Core.Strapi) {
         ? withColumnDynamicZone(schema, columnBlocks)
         : schema;
 
-    strapi
-      .get('components')
-      .set(
-        uid,
-        formatPluginComponent(uid, category, modelName, resolvedSchema)
-      );
+    registerOrUpdateComponent(
+      components,
+      uid,
+      formatPluginComponent(uid, category, modelName, resolvedSchema)
+    );
   }
 }

@@ -2,6 +2,22 @@
 
 All notable changes to **Strapi Column Control** (`strapi-column-control`) are documented here.
 
+## [1.0.3] — 2026-07-15
+
+### Upgrade
+
+```bash
+npm install strapi-column-control@1.0.3
+```
+
+**No other changes are required.** Restart Strapi after upgrading.
+
+### Fixed
+
+- **Content-Type Builder Save 500** — Saving schemas no longer crashes with `Component ... has already been registered`. After CTB Save, column `blocks` allow-list sync updates existing plugin layout schemas in place instead of calling `components.set()` again.
+
+---
+
 ## [1.0.2] — 2026-06-25
 
 ### Upgrade
