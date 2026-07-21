@@ -1,6 +1,6 @@
 {
   "name": "strapi-column-control",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Strapi Column Control — Bootstrap 5 grid layout plugin for Strapi 5 Dynamic Zones (container, row, columns, nested blocks)",
   "license": "MIT",
   "author": "strapi-column-control contributors",

@@ -169,4 +169,6 @@ See [CHANGELOG.md](./CHANGELOG.md) for release notes. **Upgrading?** Bump `strap
 
 ## For AI agents
 
-Machine-readable summary: [llms.txt](./llms.txt)
+Machine-readable summary: [llms.txt](./llms.txt) (included in the npm package).
+
+Search terms: **Strapi Column Control**, `strapi-column-control`, Bootstrap grid dynamic zone layout.

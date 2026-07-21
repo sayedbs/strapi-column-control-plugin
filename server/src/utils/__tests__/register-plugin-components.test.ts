@@ -7,7 +7,10 @@ import { registerPluginComponents } from '../register-plugin-components';
 function createMockStrapi(options?: {
   dynamicZoneComponents?: string[];
   columnBlocksConfig?: string[];
-}): { strapi: Core.Strapi; components: Map<string, { attributes?: Record<string, unknown> }> } {
+}): {
+  strapi: Core.Strapi;
+  components: Map<string, { attributes?: Record<string, unknown> }>;
+} {
   const components = new Map<string, { attributes?: Record<string, unknown> }>();
   const dzComponents = options?.dynamicZoneComponents ?? [
     COMPONENTS.columnControl,
@@ -35,7 +38,11 @@ function createMockStrapi(options?: {
     get: (name: string) => {
       if (name === 'components') {
         return {
+          get: (uid: string) => components.get(uid),
           set: (uid: string, schema: { attributes?: Record<string, unknown> }) => {
+            if (components.has(uid)) {
+              throw new Error(`Component ${uid} has already been registered.`);
+            }
             components.set(uid, schema);
           },
         };
@@ -97,5 +104,40 @@ describe('registerPluginComponents', () => {
     const blocks = (components.get(COMPONENTS.column)?.attributes?.blocks as { components?: string[] })
       ?.components;
     expect(blocks).toEqual(['atoms.button', 'atoms.headline-text']);
+  });
+
+  it('does not throw when called twice (CTB sync path)', () => {
+    const { strapi } = createMockStrapi();
+    registerPluginComponents(strapi);
+    expect(() => registerPluginComponents(strapi)).not.toThrow();
+  });
+
+  it('updates column blocks allow-list on second call without re-set', () => {
+    const { strapi, components } = createMockStrapi({
+      dynamicZoneComponents: [COMPONENTS.columnControl, 'atoms.button'],
+    });
+    registerPluginComponents(strapi);
+
+    const firstColumn = components.get(COMPONENTS.column);
+    expect(
+      (firstColumn?.attributes?.blocks as { components?: string[] })?.components
+    ).toEqual(['atoms.button']);
+
+    const article = strapi.contentTypes['api::article.article'] as {
+      attributes: { dynamic_zone: { type: string; components: string[] } };
+    };
+    article.attributes.dynamic_zone.components = [
+      COMPONENTS.columnControl,
+      'atoms.button',
+      'atoms.heading',
+    ];
+
+    registerPluginComponents(strapi);
+
+    const secondColumn = components.get(COMPONENTS.column);
+    expect(secondColumn).toBe(firstColumn);
+    expect(
+      (secondColumn?.attributes?.blocks as { components?: string[] })?.components
+    ).toEqual(['atoms.button', 'atoms.heading']);
   });
 });
