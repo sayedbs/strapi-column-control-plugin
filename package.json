@@ -1,16 +1,16 @@
 {
   "name": "strapi-column-control",
-  "version": "1.0.3",
-  "description": "Strapi Column Control — Bootstrap 5 grid layout plugin for Strapi 5 Dynamic Zones (container, row, columns, nested blocks)",
+  "version": "1.0.4",
+  "description": "Strapi Column Control — column layout plugin for Strapi 5 Dynamic Zones (container, row, columns, nested blocks). Use any CSS library, framework, or custom grid.",
   "license": "MIT",
   "author": "strapi-column-control contributors",
-  "homepage": "https://github.com/sayedbs/strapi-column-control-plugin#readme",
+  "homepage": "https://github.com/BrainStation-23/strapi-column-control#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sayedbs/strapi-column-control-plugin.git"
+    "url": "git+https://github.com/BrainStation-23/strapi-column-control.git"
   },
   "bugs": {
-    "url": "https://github.com/sayedbs/strapi-column-control-plugin/issues"
+    "url": "https://github.com/BrainStation-23/strapi-column-control/issues"
   },
   "keywords": [
     "strapi",
@@ -51,7 +51,7 @@
       "default": "./dist/server/index.js"
     }
   },
-  "files": ["dist", "scripts/patch-strapi-ctb.mjs", "CHANGELOG.md", "llms.txt"],
+  "files": ["dist", "scripts/patch-strapi-ctb.mjs", "README.md", "CHANGELOG.md", "llms.txt", "LICENSE"],
   "scripts": {
     "prepublishOnly": "npm run test:all && npm run build",
     "prebuild": "node ./scripts/clean-compiled-src.mjs",
@@ -99,6 +99,6 @@
     "kind": "plugin",
     "name": "strapi-column-control",
     "displayName": "Strapi Column Control",
-    "description": "Bootstrap grid layout blocks for Strapi 5 Dynamic Zones"
+    "description": "Column layout blocks for Strapi 5 Dynamic Zones"
   }
 }

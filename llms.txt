@@ -2,16 +2,16 @@
 
 Package name: strapi-column-control
 Display name: Strapi Column Control
-Also known as: column control plugin, Strapi Bootstrap grid plugin, Strapi dynamic zone layout plugin
+Also known as: column control plugin, Strapi grid layout plugin, Strapi dynamic zone layout plugin
 
 npm: https://www.npmjs.com/package/strapi-column-control
 Install: npm install strapi-column-control
-GitHub: https://github.com/sayedbs/strapi-column-control-plugin
-Changelog: https://github.com/sayedbs/strapi-column-control-plugin/blob/main/CHANGELOG.md
+GitHub: https://github.com/BrainStation-23/strapi-column-control
+Changelog: https://github.com/BrainStation-23/strapi-column-control/blob/master/CHANGELOG.md
 
-Search terms: strapi column control, strapi-column-control, strapi plugin column layout, bootstrap grid strapi, dynamic zone columns
+Search terms: strapi column control, strapi-column-control, strapi plugin column layout, css grid strapi, dynamic zone columns
 
-Strapi 5.x plugin — Bootstrap grid layout (container, row, columns) in Dynamic Zones.
+Strapi 5.x plugin — container, row, columns layout in Dynamic Zones. Frontends may use any CSS library, framework, or custom grid.
 Inside each column, editors add existing Strapi components via a nested blocks dynamic zone.
 
 Plugin UIDs:
@@ -21,7 +21,6 @@ Plugin UIDs:
 
 Config (config/plugins.ts):
 - gridColumns (default 12)
-- maxGridColumns (default 24)
 - optional columnBlocks
 
 Upgrade: bump package version and restart Strapi — no migration or host-app code changes required.

@@ -1,23 +1,125 @@
 # Strapi Column Control
 
-**npm package:** [`strapi-column-control`](https://www.npmjs.com/package/strapi-column-control) · **Install:** `npm install strapi-column-control`
+Column layouts for [Strapi 5](https://strapi.io) Dynamic Zones — **container → row → columns** — without replacing your existing components. Map `column_class` on the frontend with any CSS library, framework, or custom grid.
 
-Also known as: package name `strapi-column-control`, GitHub repo [strapi-column-control-plugin](https://github.com/sayedbs/strapi-column-control-plugin).
+[npm](https://www.npmjs.com/package/strapi-column-control) · [GitHub](https://github.com/BrainStation-23/strapi-column-control) · [Changelog](./CHANGELOG.md)
 
-Strapi 5 plugin for **Bootstrap grid layouts** in Dynamic Zones. Use **Strapi Column Control** to split a section into a **container → row → columns** layout without changing your existing components.
+**Requires** Strapi 5 (`@strapi/strapi` ^5.43) and Node.js 20–26.
+
+```bash
+npm install strapi-column-control
+```
+
+## What it does
+
+Editors add a **Column control** block to a Dynamic Zone. Each column has a nested `blocks` zone where they stack the same components you already use (headlines, buttons, images, custom types).
 
 ```text
 Article dynamic_zone
- └── Column control          ← layout (container, row, columns)
-      ├── Column 1 (col-md-6)
-      │    └── blocks[]      ← headline, button, … (multiple components)
-      └── Column 2 (col-md-6)
-           └── blocks[]      ← any allowed components, stacked in order
+ └── Column control              layout (container, row, columns)
+      ├── Column 1 (span 6)
+      │    └── blocks[]          your components, in order
+      └── Column 2 (span 6)
+           └── blocks[]          same allow-list as the parent zone
 ```
 
-### Example API JSON
+- `column_class` is a numeric span (for example `6`). Your frontend maps it to Bootstrap, Tailwind, CSS Grid, or any custom classes.
+- Spans in one row must sum to **≤ `gridColumns`** (default `12`).
+- `blocks` render in array order.
 
-A two-column row. **Each column’s `blocks` array can hold multiple components** — stack a headline, button, and more in one column:
+## Install
+
+From your Strapi 5 project root:
+
+```bash
+npm install strapi-column-control
+```
+
+Enable the plugin in `config/plugins.ts`:
+
+```ts
+export default {
+  'strapi-column-control': {
+    enabled: true,
+    config: {
+      gridColumns: 12, // max sum of column_class per row
+    },
+  },
+};
+```
+
+Restart Strapi. `postinstall` patches Content-Type Builder so you can edit Dynamic Zones that include this plugin.
+
+### Config
+
+| Key | Default | Purpose |
+| --- | --- | --- |
+| `gridColumns` | `12` | Maximum sum of `column_class` in one Column control block |
+| `columnBlocks` | auto | Optional extra UIDs for column `blocks`. Prefer adding types on the **parent** Dynamic Zone instead |
+
+## Allowed content in columns
+
+Add Column control **and** your block types to the parent Dynamic Zone (`dynamic_zone`, `sections`, and so on):
+
+```json
+"components": [
+  "plugin::strapi-column-control.layout.column-control",
+  "atoms.button",
+  "atoms.headline-text"
+]
+```
+
+Restart Strapi. The plugin copies those UIDs into each column’s `blocks` zone. Editors add instances in Content Manager.
+
+### Content-Type Builder
+
+1. Create components as usual.
+2. Open the content type → edit the Dynamic Zone → **Add components** → select the new types → **Finish**.
+3. Click **Save** in the CTB top bar (not only modal **Finish**) and wait for Strapi to restart.
+
+Do **not** edit the plugin **Column** component’s `blocks` list in CTB. That allow-list is derived from the host Dynamic Zone. Emptying it fails validation; the UI blocks editing plugin layout zones when possible.
+
+## Component UIDs
+
+| UID | Role |
+| --- | --- |
+| `plugin::strapi-column-control.layout.column-control` | Layout block on the host Dynamic Zone |
+| `plugin::strapi-column-control.layout.column` | One column (span + `blocks`) |
+
+## Fields
+
+| Field | Description |
+| --- | --- |
+| `configuration` | Container width, padding, gutter, reverse on mobile |
+| `columns` | Repeatable columns |
+| `columns.column_class` | Span units; row total ≤ `gridColumns` |
+| `columns.blocks` | Nested Dynamic Zone (parent DZ types + optional `columnBlocks`) |
+| `columns.admin_label` | Private Content Manager title (auto) |
+
+Example: `5 + 5 + 2 = 12` when `gridColumns` is `12`. The REST JSON shape is stable across upgrades.
+
+## REST `populate=*`
+
+Document middleware deepens shallow Dynamic Zone populate so nested `columns` → `blocks` are returned.
+
+## Mapper service
+
+```ts
+const mapper = strapi.plugin('strapi-column-control').service('mapper');
+
+const { gridColumns } = mapper.getGridConfig();
+const { valid, violations, message } = mapper.validateColumnSpans(entry.dynamic_zone);
+const mapped = mapper.mapColumnControl(section); // host maps column_class to CSS
+```
+
+| Route | Auth | Returns |
+| --- | --- | --- |
+| `POST /api/strapi-column-control/map` | public | `{ configuration, mapped, classes, html }` |
+| `GET /admin/strapi-column-control/grid-config` | admin | `{ gridColumns }` |
+
+## Example API JSON
+
+Two columns. Each `blocks` array can hold several components:
 
 ```json
 {
@@ -35,7 +137,7 @@ A two-column row. **Each column’s `blocks` array can hold multiple components*
         {
           "__component": "atoms.headline-text",
           "title": "Welcome",
-          "subtitle": "Everything in this column stacks top to bottom"
+          "subtitle": "Blocks in this column stack top to bottom"
         },
         {
           "__component": "atoms.button",
@@ -50,16 +152,12 @@ A two-column row. **Each column’s `blocks` array can hold multiple components*
         {
           "__component": "atoms.headline-text",
           "title": "Features",
-          "subtitle": "Use any components allowed on the parent dynamic zone"
+          "subtitle": "Any type allowed on the parent Dynamic Zone"
         },
         {
           "__component": "atoms.button",
           "button_text": "Learn more",
           "url": "/docs"
-        },
-        {
-          "__component": "components.article-block",
-          "body": "Another block from your app — plugins and custom components work the same way."
         }
       ]
     }
@@ -67,108 +165,16 @@ A two-column row. **Each column’s `blocks` array can hold multiple components*
 }
 ```
 
-`blocks` is ordered: your frontend renders items **in array order** inside each column. `column_class` values in one row must add up to **≤ `gridColumns`** (default `12`). Your frontend maps `column_class` to Bootstrap classes (e.g. `6` → `col-md-6`).
+## Upgrade
 
-## Install
-
-From your Strapi 5 project root:
+Bump the package and restart Strapi. No content migration or host-app code changes.
 
 ```bash
-npm install strapi-column-control
+npm install strapi-column-control@latest
 ```
 
-Enable the plugin in `config/plugins.ts`:
-
-```ts
-export default {
-  'strapi-column-control': {
-    enabled: true,
-    config: {
-      gridColumns: 12,      // max sum of column_class per row (default Bootstrap 12)
-      maxGridColumns: 24,   // cap for gridColumns and each column_class value
-      // columnBlocks: ['atoms.foo'], // optional — see below
-    },
-  },
-};
-```
-
-Restart Strapi. `postinstall` patches Content-Type Builder for dynamic-zone editing in your app.
-
-| Config key | Default | Purpose |
-| --- | --- | --- |
-| `gridColumns` | `12` | Row span budget — sum of `column_class` in one column-control block must be ≤ this |
-| `maxGridColumns` | `24` | Upper bound for `gridColumns` and each column_class integer max |
-| `columnBlocks` | _(auto)_ | **Optional.** Extra component UIDs for column `blocks`. Usually omit: add atoms to the parent Dynamic Zone `components` list instead |
-
-## Allowed block types in columns
-
-Add component UIDs to the **parent** dynamic zone (Page `sections`, Article `dynamic_zone`, etc.):
-
-```json
-"components": [
-  "plugin::strapi-column-control.layout.column-control",
-  "atoms.button",
-  "atoms.headline-text"
-]
-```
-
-Restart Strapi — the plugin discovers those UIDs for each column’s `blocks` zone. Editors add/remove **instances** in Content Manager.
-
-### Content-Type Builder
-
-1. Create atoms under **Components** as usual.
-2. Open **Article** or **Page** → edit the **dynamic zone** (`dynamic_zone` / `sections`) → use **Add components** → check the new atom → **Finish** in the modal.
-3. Click **Save** in the CTB top bar (not only modal **Finish**) and wait for Strapi to restart.
-
-Do **not** edit the plugin **Column** component’s `blocks` zone in CTB — that list is derived from the host dynamic zone above. Removing every block type there triggers a validation error; the UI disables editing plugin layout dynamic zones when possible.
-
-## Component UIDs
-
-| UID |
-| --- |
-| `plugin::strapi-column-control.layout.column-control` |
-| `plugin::strapi-column-control.layout.column` |
-
-## Column control fields (API shape unchanged)
-
-| Field | Values |
-| --- | --- |
-| `configuration` | Container width, padding, gutter, reverse on mobile |
-| `columns` | Repeatable columns |
-| `columns.column_class` | Span units 1…`maxGridColumns`; row total ≤ `gridColumns` from plugin config |
-| `columns.blocks` | Dynamic zone (allowed types from parent DZ + optional `columnBlocks`) |
-| `columns.admin_label` | Private — CM accordion title (auto) |
-
-Example row: `column_class` 5 + 5 + 2 = 12 when `gridColumns: 12`.
-
-## REST `populate=*`
-
-Document middleware upgrades shallow dynamic-zone populate so nested `columns` → `blocks` are returned.
-
-## Mapper service
-
-```ts
-const mapper = strapi.plugin('strapi-column-control').service('mapper');
-
-const { gridColumns } = mapper.getGridConfig();
-const { valid, violations, message } = mapper.validateColumnSpans(entry.dynamic_zone);
-
-const mapped = mapper.mapColumnControl(section); // host applies CSS from column_class
-```
-
-### APIs
-
-| Route | Auth | Returns |
-| --- | --- | --- |
-| `POST /api/strapi-column-control/map` | public | `{ configuration, mapped, classes, html }` (demo preview) |
-| `GET /admin/strapi-column-control/grid-config` | admin | `{ gridColumns, maxGridColumns }` |
-
-## Changelog
-
-See [CHANGELOG.md](./CHANGELOG.md) for release notes. **Upgrading?** Bump `strapi-column-control` in `package.json` and restart Strapi — no migration or project code changes required.
+Release notes: [CHANGELOG.md](./CHANGELOG.md).
 
 ## For AI agents
 
 Machine-readable summary: [llms.txt](./llms.txt) (included in the npm package).
-
-Search terms: **Strapi Column Control**, `strapi-column-control`, Bootstrap grid dynamic zone layout.
